@@ -1,0 +1,34 @@
+name: Unzip and Clean Archives
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  extract-and-cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find, extract, and delete all zip files
+        run: |
+          find . -name "*.zip" -type f | while read -r file; do
+            echo "Processing: $file"
+            # Extract the zip file in its directory
+            unzip -o "$file" -d "$(dirname "$file")"
+            # Delete the original archive
+            rm "$file"
+            echo "Deleted original: $file"
+          done
+
+      - name: Commit and push changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || git commit -m "Auto-extracted archives and cleaned up zip files"
+          git push
